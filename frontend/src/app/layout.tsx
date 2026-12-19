@@ -11,7 +11,12 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: "DesignPulse — Product Reviews & Solutions",
-  description: "Product review feed connecting users and product designers.",
+  description:
+    "Community-driven product friction reports, AI design verdicts, and verified industrial redesigns.",
+  icons: {
+    icon: "/icon.png",
+    apple: "/apple-icon.png",
+  },
 };
 
 export default function RootLayout({
