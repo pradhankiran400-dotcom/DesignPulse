@@ -173,34 +173,6 @@ export function FeedClient({
     return map;
   }, [posts]);
 
-  const frictionBreakdown = useMemo(() => {
-    const trackedTags = [
-      "Grip",
-      "Material",
-      "Durability",
-      "Size",
-      "Leakage",
-    ] as const;
-    const counts = new Map<string, number>();
-    for (const tag of trackedTags) counts.set(tag, 0);
-    for (const post of posts) {
-      if (post.quick_tag && counts.has(post.quick_tag)) {
-        counts.set(post.quick_tag, (counts.get(post.quick_tag) ?? 0) + 1);
-      }
-    }
-    const maxCount = Math.max(1, ...Array.from(counts.values()));
-    return trackedTags
-      .map((tag) => {
-        const count = counts.get(tag) ?? 0;
-        return {
-          tag,
-          count,
-          pct: Math.round((count / maxCount) * 100),
-        };
-      })
-      .sort((a, b) => b.count - a.count);
-  }, [posts]);
-
   const stats = useMemo(() => {
     const sameFeel = posts.reduce(
       (sum, post) => sum + (post.same_feel_count ?? 0),
@@ -1218,51 +1190,6 @@ export function FeedClient({
                   Solutions
                 </p>
               </div>
-            </div>
-          </div>
-
-          {/* Friction Signal Breakdown Bento Card */}
-          <div className="spec-card rounded-lg border border-[#DCD8D0] bg-[#FDFCFA] p-5">
-            <div className="mb-3.5 flex items-center justify-between">
-              <h3 className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[#7C7870]">
-                Friction Signal Breakdown
-              </h3>
-              <span className="font-mono text-[10px] text-[#7C7870]">
-                {posts.length} total
-              </span>
-            </div>
-            <div className="space-y-3">
-              {frictionBreakdown.map((item) => (
-                <button
-                  key={item.tag}
-                  type="button"
-                  onClick={() => {
-                    setActiveView("live");
-                    setActiveTag(activeTag === item.tag ? "All" : item.tag);
-                  }}
-                  className="group block w-full space-y-1 text-left"
-                >
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-[#141413] transition-colors group-hover:text-[#2563EB]">
-                      {item.tag}
-                    </span>
-                    <span className="font-mono text-[11px] tabular-nums text-[#7C7870]">
-                      {String(item.count).padStart(2, "0")}
-                    </span>
-                  </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EAE6DF]">
-                    <div
-                      className={cn(
-                        "h-full rounded-full transition-all duration-500 ease-out",
-                        activeTag === item.tag
-                          ? "bg-[#2563EB]"
-                          : "bg-[#FF5A5F]/85 group-hover:bg-[#FF5A5F]"
-                      )}
-                      style={{ width: `${item.count > 0 ? Math.max(8, item.pct) : 0}%` }}
-                    />
-                  </div>
-                </button>
-              ))}
             </div>
           </div>
         </aside>
