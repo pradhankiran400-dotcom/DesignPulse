@@ -15,6 +15,8 @@ import {
   type SolutionVote,
 } from "@/lib/types";
 import { AppFooter } from "@/components/app-footer";
+import { type AuthMode } from "@/components/auth-form";
+import { AuthModal } from "@/components/auth-modal";
 import { Navbar, type TopNavView } from "@/components/navbar";
 import { PostComposer } from "@/components/post-composer";
 import { ReviewPostCard } from "@/components/review-post-card";
@@ -29,7 +31,7 @@ const BOOKMARKS_KEY = "designpulse_saved_posts";
 const PAGE_BATCH_SIZE = 10;
 
 interface FeedClientProps {
-  profile: Profile;
+  profile: Profile | null;
   initialProducts: Product[];
   initialPosts: ReviewPost[];
   initialReactedPostIds: string[];
@@ -50,7 +52,21 @@ export function FeedClient({
   initialVotedSolutionIds,
 }: FeedClientProps) {
   const supabase = useMemo(() => createClient(), []);
-  const isDesigner = profile.role === "designer";
+  const isDesigner = profile?.role === "designer";
+  const currentUserId = profile?.id ?? null;
+
+  const [authModal, setAuthModal] = useState<{
+    open: boolean;
+    mode: AuthMode;
+    subtitle?: string;
+  }>({ open: false, mode: "login" });
+
+  const openAuthModal = useCallback(
+    (mode: AuthMode = "login", subtitle?: string) => {
+      setAuthModal({ open: true, mode, subtitle });
+    },
+    []
+  );
 
   const [products, setProducts] = useState<Product[]>(initialProducts);
   const [posts, setPosts] = useState<ReviewPost[]>(initialPosts);
@@ -266,7 +282,7 @@ export function FeedClient({
         { event: "INSERT", schema: "public", table: "post_reactions" },
         (payload) => {
           const reaction = payload.new as PostReaction;
-          if (reaction.user_id === profile.id) {
+          if (currentUserId && reaction.user_id === currentUserId) {
             setReactedPostIds((prev) => {
               const next = new Set(prev);
               next.add(reaction.post_id);
@@ -280,7 +296,11 @@ export function FeedClient({
         { event: "DELETE", schema: "public", table: "post_reactions" },
         (payload) => {
           const reaction = payload.old as Partial<PostReaction>;
-          if (reaction.post_id && reaction.user_id === profile.id) {
+          if (
+            currentUserId &&
+            reaction.post_id &&
+            reaction.user_id === currentUserId
+          ) {
             setReactedPostIds((prev) => {
               const next = new Set(prev);
               next.delete(reaction.post_id as string);
@@ -335,7 +355,7 @@ export function FeedClient({
         { event: "INSERT", schema: "public", table: "solution_votes" },
         (payload) => {
           const vote = payload.new as SolutionVote;
-          if (vote.user_id === profile.id) {
+          if (currentUserId && vote.user_id === currentUserId) {
             setVotedSolutionIds((prev) => {
               const next = new Set(prev);
               next.add(vote.solution_id);
@@ -349,7 +369,11 @@ export function FeedClient({
         { event: "DELETE", schema: "public", table: "solution_votes" },
         (payload) => {
           const vote = payload.old as Partial<SolutionVote>;
-          if (vote.solution_id && vote.user_id === profile.id) {
+          if (
+            currentUserId &&
+            vote.solution_id &&
+            vote.user_id === currentUserId
+          ) {
             setVotedSolutionIds((prev) => {
               const next = new Set(prev);
               next.delete(vote.solution_id as string);
@@ -365,7 +389,7 @@ export function FeedClient({
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [fetchFullPost, fetchFullSolution, profile.id, supabase]);
+  }, [currentUserId, fetchFullPost, fetchFullSolution, supabase]);
 
   async function handlePostCreated(postId: string) {
     const hydrated = await fetchFullPost(postId);
@@ -394,6 +418,10 @@ export function FeedClient({
   }
 
   async function handleToggleReaction(postId: string) {
+    if (!currentUserId) {
+      openAuthModal("login", "Sign in to endorse this issue");
+      return;
+    }
     const currentlyReacted = reactedPostIds.has(postId);
 
     setReactedPostIds((prev) => {
@@ -421,7 +449,7 @@ export function FeedClient({
         .from("post_reactions")
         .delete()
         .eq("post_id", postId)
-        .eq("user_id", profile.id);
+        .eq("user_id", currentUserId);
 
       if (error) {
         setReactedPostIds((prev) => {
@@ -440,7 +468,7 @@ export function FeedClient({
     } else {
       const { error } = await supabase
         .from("post_reactions")
-        .insert({ post_id: postId, user_id: profile.id });
+        .insert({ post_id: postId, user_id: currentUserId });
 
       if (error && error.code !== "23505") {
         setReactedPostIds((prev) => {
@@ -463,6 +491,10 @@ export function FeedClient({
   }
 
   async function handleToggleSolutionVote(solutionId: string) {
+    if (!currentUserId) {
+      openAuthModal("login", "Sign in to endorse this design fix");
+      return;
+    }
     const currentlyVoted = votedSolutionIds.has(solutionId);
 
     setVotedSolutionIds((prev) => {
@@ -490,7 +522,7 @@ export function FeedClient({
         .from("solution_votes")
         .delete()
         .eq("solution_id", solutionId)
-        .eq("user_id", profile.id);
+        .eq("user_id", currentUserId);
 
       if (error) {
         setVotedSolutionIds((prev) => {
@@ -509,7 +541,7 @@ export function FeedClient({
     } else {
       const { error } = await supabase
         .from("solution_votes")
-        .insert({ solution_id: solutionId, user_id: profile.id });
+        .insert({ solution_id: solutionId, user_id: currentUserId });
 
       if (error && error.code !== "23505") {
         setVotedSolutionIds((prev) => {
@@ -529,6 +561,7 @@ export function FeedClient({
   }
 
   async function handleDeleteSolution(solutionId: string) {
+    if (!currentUserId) return;
     const previous = solutions;
     setSolutions((prev) => prev.filter((s) => s.id !== solutionId));
 
@@ -536,7 +569,7 @@ export function FeedClient({
       .from("design_solutions")
       .delete()
       .eq("id", solutionId)
-      .eq("designer_id", profile.id);
+      .eq("designer_id", currentUserId);
 
     if (error) {
       setSolutions(previous);
@@ -546,6 +579,10 @@ export function FeedClient({
   }
 
   function handleToggleBookmark(postId: string) {
+    if (!currentUserId) {
+      openAuthModal("login", "Sign in to bookmark this review");
+      return;
+    }
     setSavedPostIds((prev) => {
       const next = new Set(prev);
       const added = !next.has(postId);
@@ -577,6 +614,7 @@ export function FeedClient({
   }
 
   async function handleDeletePost(postId: string) {
+    if (!currentUserId) return;
     const previous = posts;
     setPosts((prev) => prev.filter((p) => p.id !== postId));
 
@@ -584,7 +622,7 @@ export function FeedClient({
       .from("review_posts")
       .delete()
       .eq("id", postId)
-      .eq("user_id", profile.id);
+      .eq("user_id", currentUserId);
 
     if (error) {
       setPosts(previous);
@@ -709,6 +747,7 @@ export function FeedClient({
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
         solutionsCount={solutions.length}
+        onOpenAuth={(mode) => openAuthModal(mode)}
       />
 
       <main className="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 gap-8 px-6 py-8 lg:grid-cols-12">
@@ -773,7 +812,7 @@ export function FeedClient({
                     <SolutionCard
                       key={solution.id}
                       solution={solution}
-                      currentUserId={profile.id}
+                      currentUserId={currentUserId}
                       hasVoted={votedSolutionIds.has(solution.id)}
                       onToggleVote={handleToggleSolutionVote}
                       onDelete={handleDeleteSolution}
@@ -890,13 +929,16 @@ export function FeedClient({
                         <ReviewPostCard
                           key={post.id}
                           post={post}
-                          currentUserId={profile.id}
+                          currentUserId={currentUserId}
                           hasReacted={reactedPostIds.has(post.id)}
                           isBookmarked={savedPostIds.has(post.id)}
                           onToggleReaction={handleToggleReaction}
                           onToggleBookmark={handleToggleBookmark}
                           onCopyLink={handleCopyLink}
                           onDelete={handleDeletePost}
+                          onRequireAuth={(subtitle) =>
+                            openAuthModal("login", subtitle)
+                          }
                           solutionCount={
                             solutionCountByProductId.get(post.product_id) ?? 0
                           }
@@ -940,7 +982,32 @@ export function FeedClient({
         {/* Right Sticky Sidebar (4 cols) — STRICTLY ROLE-BASED */}
         <aside className="space-y-6 self-start lg:sticky lg:top-20 lg:col-span-4">
           <div id="post-review" className="scroll-mt-20">
-            {isDesigner ? (
+            {!profile ? (
+              <div className="rounded-lg border border-[#DCD8D0] bg-[#FDFCFA] p-5">
+                <div className="mb-3 border-b border-[#DCD8D0] pb-3">
+                  <h2 className="text-[15px] font-semibold tracking-tight text-[#141413]">
+                    Contribute to DesignPulse
+                  </h2>
+                  <p className="mt-1 text-xs leading-relaxed text-[#7C7870]">
+                    Anyone can browse reviews, search tags, and inspect design
+                    fixes freely. Sign in to report hardware friction or upload
+                    redesigns.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  onClick={() =>
+                    openAuthModal(
+                      "login",
+                      "Sign in to report hardware friction or upload redesigns"
+                    )
+                  }
+                  className="h-10 w-full bg-[#141413] text-[#FDFCFA] hover:bg-[#2B2A28]"
+                >
+                  Sign in to Post Review
+                </Button>
+              </div>
+            ) : isDesigner ? (
               <SolutionComposer
                 profile={profile}
                 products={products}
@@ -1052,6 +1119,13 @@ export function FeedClient({
           <span>{toastMessage}</span>
         </div>
       )}
+
+      <AuthModal
+        open={authModal.open}
+        initialMode={authModal.mode}
+        subtitle={authModal.subtitle}
+        onClose={() => setAuthModal((prev) => ({ ...prev, open: false }))}
+      />
     </div>
   );
 }

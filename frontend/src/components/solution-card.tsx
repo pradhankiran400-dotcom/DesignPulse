@@ -10,7 +10,7 @@ import { cn, formatRelativeTime } from "@/lib/utils";
 
 interface SolutionCardProps {
   solution: DesignSolution;
-  currentUserId: string;
+  currentUserId: string | null;
   hasVoted: boolean;
   onToggleVote: (solutionId: string) => Promise<void>;
   onDelete?: (solutionId: string) => Promise<void>;
@@ -29,7 +29,7 @@ export function SolutionCard({
 
   const productName = solution.products?.name || "Product";
   const designerName = solution.profiles?.name || "Designer";
-  const isOwner = solution.designer_id === currentUserId;
+  const isOwner = Boolean(currentUserId && solution.designer_id === currentUserId);
 
   async function handleVote() {
     if (voting) return;
@@ -77,7 +77,10 @@ export function SolutionCard({
             />
             <p className="text-xs text-[#7C7870]">
               By <span className="font-medium text-[#4A4843]">{designerName}</span>{" "}
-              · {formatRelativeTime(solution.created_at)}
+              ·{" "}
+              <span suppressHydrationWarning>
+                {formatRelativeTime(solution.created_at)}
+              </span>
             </p>
           </div>
         </div>

@@ -601,7 +601,10 @@ export function StudioClient({
                           <FileText className="h-3.5 w-3.5 text-[#FF5A5F]" />
                           <span>Designer Report</span>
                         </div>
-                        <span className="text-[11px] text-[#9C978E]">
+                        <span
+                          suppressHydrationWarning
+                          className="text-[11px] text-[#9C978E]"
+                        >
                           Updated{" "}
                           {formatRelativeTime(
                             selectedProduct.latest_recommendation.created_at

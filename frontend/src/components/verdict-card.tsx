@@ -88,7 +88,10 @@ export function VerdictCard({
               {productName}
             </Badge>
           </div>
-          <span className="text-xs text-muted-foreground">
+          <span
+            suppressHydrationWarning
+            className="text-xs text-muted-foreground"
+          >
             {formatRelativeTime(recommendation.created_at)}
           </span>
         </div>

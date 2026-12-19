@@ -30,13 +30,14 @@ import { cn } from "@/lib/utils";
 export type TopNavView = "live" | "trending" | "verdicts" | "solutions" | "saved";
 
 interface NavbarProps {
-  profile: Profile;
+  profile: Profile | null;
   activeView?: TopNavView;
   onSelectView?: (view: TopNavView) => void;
   searchQuery?: string;
   onSearchChange?: (value: string) => void;
   showSearch?: boolean;
   solutionsCount?: number;
+  onOpenAuth?: (mode: "login" | "signup") => void;
 }
 
 export function Navbar({
@@ -47,6 +48,7 @@ export function Navbar({
   onSearchChange,
   showSearch = true,
   solutionsCount = 0,
+  onOpenAuth,
 }: NavbarProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -68,9 +70,18 @@ export function Navbar({
     };
   }, [drawerOpen]);
 
-  const isDesigner = profile.role === "designer";
+  const isDesigner = profile?.role === "designer";
   const isStudio = pathname.startsWith("/studio");
   const isProfile = pathname.startsWith("/profile");
+
+  function openAuth(mode: "login" | "signup") {
+    setDrawerOpen(false);
+    if (onOpenAuth) {
+      onOpenAuth(mode);
+      return;
+    }
+    router.push(mode === "signup" ? "/signup" : "/login");
+  }
 
   async function handleLogout() {
     setSigningOut(true);
@@ -212,49 +223,71 @@ export function Navbar({
             </div>
           )}
 
-          {/* Right: Role badge, Profile link, outline Logout */}
+          {/* Right: Authenticated controls OR Guest Sign in / Get started */}
           <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
-            <Badge
-              variant={isDesigner ? "default" : "secondary"}
-              className="hidden sm:inline-flex"
-            >
-              {isDesigner ? "Designer" : "User"}
-            </Badge>
+            {profile ? (
+              <>
+                <Badge
+                  variant={isDesigner ? "default" : "secondary"}
+                  className="hidden sm:inline-flex"
+                >
+                  {isDesigner ? "Designer" : "User"}
+                </Badge>
 
-            <Link
-              href="/profile"
-              title="Profile & Settings"
-              className={cn(
-                "flex items-center gap-2 rounded-md border px-2 py-1 text-[13px] font-medium transition-colors duration-150",
-                isProfile
-                  ? "border-[#141413] bg-[#F5F3EE] text-[#141413]"
-                  : "border-transparent text-[#4A4843] hover:border-[#DCD8D0] hover:bg-[#F5F3EE] hover:text-[#141413]"
-              )}
-            >
-              <Avatar
-                name={profile.name || "User"}
-                src={profile.avatar_url}
-                className="h-6 w-6 text-[10px]"
-              />
-              <span className="hidden max-w-[110px] truncate xl:inline">
-                {profile.name || "Profile"}
-              </span>
-            </Link>
+                <Link
+                  href="/profile"
+                  title="Profile & Settings"
+                  className={cn(
+                    "flex items-center gap-2 rounded-md border px-2 py-1 text-[13px] font-medium transition-colors duration-150",
+                    isProfile
+                      ? "border-[#141413] bg-[#F5F3EE] text-[#141413]"
+                      : "border-transparent text-[#4A4843] hover:border-[#DCD8D0] hover:bg-[#F5F3EE] hover:text-[#141413]"
+                  )}
+                >
+                  <Avatar
+                    name={profile.name || "User"}
+                    src={profile.avatar_url}
+                    className="h-6 w-6 text-[10px]"
+                  />
+                  <span className="hidden max-w-[110px] truncate xl:inline">
+                    {profile.name || "Profile"}
+                  </span>
+                </Link>
 
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleLogout}
-              disabled={signingOut}
-              className="hidden h-8 gap-1.5 border-[#DCD8D0] bg-[#FDFCFA] px-3 text-xs text-[#141413] hover:bg-[#F5F3EE] sm:inline-flex"
-            >
-              {signingOut ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <LogOut className="h-3.5 w-3.5" />
-              )}
-              <span>Log out</span>
-            </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleLogout}
+                  disabled={signingOut}
+                  className="hidden h-8 gap-1.5 border-[#DCD8D0] bg-[#FDFCFA] px-3 text-xs text-[#141413] hover:bg-[#F5F3EE] sm:inline-flex"
+                >
+                  {signingOut ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <LogOut className="h-3.5 w-3.5" />
+                  )}
+                  <span>Log out</span>
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => openAuth("login")}
+                  className="h-8 border-[#DCD8D0] bg-[#FDFCFA] px-3 text-xs text-[#141413] hover:bg-[#F5F3EE]"
+                >
+                  Sign in
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={() => openAuth("signup")}
+                  className="hidden h-8 bg-[#141413] px-3 text-xs text-[#FDFCFA] hover:bg-[#2B2A28] sm:inline-flex"
+                >
+                  Get started
+                </Button>
+              </>
+            )}
           </div>
         </div>
 
@@ -316,22 +349,42 @@ export function Navbar({
                 </button>
               </div>
 
-              {/* User Summary */}
-              <Link
-                href="/profile"
-                onClick={() => setDrawerOpen(false)}
-                className="flex items-center gap-3 rounded-md border border-[#DCD8D0] bg-[#F5F3EE] p-3"
-              >
-                <Avatar name={profile.name || "User"} src={profile.avatar_url} />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-[#141413]">
-                    {profile.name || "User"}
+              {/* User Summary (or Guest prompt) */}
+              {profile ? (
+                <Link
+                  href="/profile"
+                  onClick={() => setDrawerOpen(false)}
+                  className="flex items-center gap-3 rounded-md border border-[#DCD8D0] bg-[#F5F3EE] p-3"
+                >
+                  <Avatar name={profile.name || "User"} src={profile.avatar_url} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-[#141413]">
+                      {profile.name || "User"}
+                    </p>
+                    <p className="text-[11px] text-[#7C7870]">
+                      {isDesigner ? "Product Designer" : "User"} · Manage profile
+                    </p>
+                  </div>
+                </Link>
+              ) : (
+                <div className="space-y-2 rounded-md border border-[#DCD8D0] bg-[#F5F3EE] p-3">
+                  <p className="text-xs font-medium text-[#141413]">
+                    Browsing as guest
                   </p>
-                  <p className="text-[11px] text-[#7C7870]">
-                    {isDesigner ? "Product Designer" : "User"} · Manage profile
-                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => openAuth("login")}
+                    >
+                      Sign in
+                    </Button>
+                    <Button size="sm" onClick={() => openAuth("signup")}>
+                      Get started
+                    </Button>
+                  </div>
                 </div>
-              </Link>
+              )}
 
               {/* Drawer Nav Links */}
               <nav className="space-y-1">
@@ -387,23 +440,25 @@ export function Navbar({
                   </Link>
                 )}
 
-                <Link
-                  href="/profile"
-                  onClick={() => setDrawerOpen(false)}
-                  className={cn(
-                    "flex w-full items-center gap-2.5 rounded-md px-3 py-2.5 text-sm font-medium transition-colors duration-150",
-                    isProfile
-                      ? "bg-[#141413] text-[#FDFCFA]"
-                      : "text-[#4A4843] hover:bg-[#F5F3EE] hover:text-[#141413]"
-                  )}
-                >
-                  <User className="h-4 w-4 shrink-0" />
-                  <span>Your Profile</span>
-                </Link>
+                {profile && (
+                  <Link
+                    href="/profile"
+                    onClick={() => setDrawerOpen(false)}
+                    className={cn(
+                      "flex w-full items-center gap-2.5 rounded-md px-3 py-2.5 text-sm font-medium transition-colors duration-150",
+                      isProfile
+                        ? "bg-[#141413] text-[#FDFCFA]"
+                        : "text-[#4A4843] hover:bg-[#F5F3EE] hover:text-[#141413]"
+                    )}
+                  >
+                    <User className="h-4 w-4 shrink-0" />
+                    <span>Your Profile</span>
+                  </Link>
+                )}
               </nav>
             </div>
 
-            {/* Drawer Footer: Theme Toggle + Logout */}
+            {/* Drawer Footer: Theme Toggle + Logout (when signed in) */}
             <div className="space-y-3 border-t border-[#DCD8D0] pt-4">
               <div className="grid grid-cols-2 gap-1.5 rounded-md border border-[#DCD8D0] bg-[#F5F3EE] p-1">
                 <button
@@ -412,7 +467,7 @@ export function Navbar({
                   className={cn(
                     "inline-flex items-center justify-center gap-1.5 rounded-sm py-1.5 text-xs font-medium transition-colors",
                     theme === "light"
-                      ? "bg-[#FDFCFA] text-[#141413] border border-[#DCD8D0]"
+                      ? "border border-[#DCD8D0] bg-[#FDFCFA] text-[#141413]"
                       : "text-[#7C7870]"
                   )}
                 >
@@ -434,19 +489,21 @@ export function Navbar({
                 </button>
               </div>
 
-              <Button
-                variant="outline"
-                className="h-10 w-full gap-2 border-[#DCD8D0] bg-[#FDFCFA] text-[#141413]"
-                onClick={handleLogout}
-                disabled={signingOut}
-              >
-                {signingOut ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <LogOut className="h-4 w-4" />
-                )}
-                Log out
-              </Button>
+              {profile && (
+                <Button
+                  variant="outline"
+                  className="h-10 w-full gap-2 border-[#DCD8D0] bg-[#FDFCFA] text-[#141413]"
+                  onClick={handleLogout}
+                  disabled={signingOut}
+                >
+                  {signingOut ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <LogOut className="h-4 w-4" />
+                  )}
+                  Log out
+                </Button>
+              )}
             </div>
           </aside>
         </div>

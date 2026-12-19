@@ -447,7 +447,7 @@ export function ProfileClient({
                                 <Heart className="h-3 w-3 text-[#FF5A5F]" />
                                 {sol.endorse_count}
                               </span>
-                              <span>· {formatRelativeTime(sol.created_at)}</span>
+                              <span suppressHydrationWarning>· {formatRelativeTime(sol.created_at)}</span>
                             </div>
                           </div>
                         </div>
@@ -525,7 +525,10 @@ export function ProfileClient({
                           <p className="line-clamp-2 text-xs text-[#4A4843]">
                             {post.issue_text}
                           </p>
-                          <p className="inline-flex items-center gap-1.5 text-[11px] tabular-nums text-[#7C7870]">
+                          <p
+                            suppressHydrationWarning
+                            className="inline-flex items-center gap-1.5 text-[11px] tabular-nums text-[#7C7870]"
+                          >
                             <ThumbsUp className="h-3 w-3 text-[#FF5A5F]" />
                             {post.same_feel_count} same-feel ·{" "}
                             {formatRelativeTime(post.created_at)}

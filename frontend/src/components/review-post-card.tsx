@@ -23,13 +23,14 @@ import { useMemo } from "react";
 
 interface ReviewPostCardProps {
   post: ReviewPost;
-  currentUserId: string;
+  currentUserId: string | null;
   hasReacted: boolean;
   isBookmarked: boolean;
   onToggleReaction: (postId: string) => Promise<void>;
   onToggleBookmark: (postId: string) => void;
   onCopyLink: (postId: string) => void;
   onDelete?: (postId: string) => Promise<void>;
+  onRequireAuth?: (subtitle: string) => void;
   recommendation?: Recommendation | null;
   existingFeedback?: FeedbackEntry | null;
   onFeedbackSaved?: (entry: FeedbackEntry) => void;
@@ -46,6 +47,7 @@ export function ReviewPostCard({
   onToggleBookmark,
   onCopyLink,
   onDelete,
+  onRequireAuth,
   recommendation = null,
   existingFeedback = null,
   onFeedbackSaved,
@@ -77,7 +79,7 @@ export function ReviewPostCard({
 
   const authorName = post.profiles?.name || "Member";
   const productName = post.products?.name || "Unknown product";
-  const isOwner = post.user_id === currentUserId;
+  const isOwner = Boolean(currentUserId && post.user_id === currentUserId);
 
   async function handleReact() {
     if (reacting) return;
@@ -101,6 +103,10 @@ export function ReviewPostCard({
 
   async function handleSubmitFeedback() {
     if (!recommendation || selectedHelpful === null || submittingFb) return;
+    if (!currentUserId) {
+      onRequireAuth?.("Sign in to rate this AI design verdict");
+      return;
+    }
     setSubmittingFb(true);
     setFbError(null);
 
@@ -160,7 +166,10 @@ export function ReviewPostCard({
               {post.profiles?.role === "designer" && (
                 <span className="ml-1 text-[#2563EB]">· Designer</span>
               )}{" "}
-              · {formatRelativeTime(post.created_at)}
+              ·{" "}
+              <span suppressHydrationWarning>
+                {formatRelativeTime(post.created_at)}
+              </span>
             </p>
           </div>
         </div>
@@ -305,7 +314,10 @@ export function ReviewPostCard({
               <span className="text-[#7C7870]">•</span>
               <span className="text-[#B5B0A8]">Verified Solution</span>
             </div>
-            <span className="text-[11px] text-[#9C978E]">
+            <span
+              suppressHydrationWarning
+              className="text-[11px] text-[#9C978E]"
+            >
               {formatRelativeTime(recommendation.created_at)}
             </span>
           </div>
@@ -337,6 +349,12 @@ export function ReviewPostCard({
                       <button
                         type="button"
                         onClick={() => {
+                          if (!currentUserId) {
+                            onRequireAuth?.(
+                              "Sign in to rate this AI design verdict"
+                            );
+                            return;
+                          }
                           setSelectedHelpful(true);
                           setShowComment(true);
                           setFbError(null);
@@ -354,6 +372,12 @@ export function ReviewPostCard({
                       <button
                         type="button"
                         onClick={() => {
+                          if (!currentUserId) {
+                            onRequireAuth?.(
+                              "Sign in to rate this AI design verdict"
+                            );
+                            return;
+                          }
                           setSelectedHelpful(false);
                           setShowComment(true);
                           setFbError(null);

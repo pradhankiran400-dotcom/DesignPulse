@@ -36,10 +36,10 @@ export async function updateSession(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname;
 
+  // Public routes: /, /feed, /login, /signup, /auth/callback
+  // Only protect /profile and /studio
   if (
-    (pathname === "/feed" ||
-      pathname.startsWith("/studio") ||
-      pathname.startsWith("/profile")) &&
+    (pathname.startsWith("/studio") || pathname.startsWith("/profile")) &&
     !user
   ) {
     const redirectUrl = request.nextUrl.clone();
