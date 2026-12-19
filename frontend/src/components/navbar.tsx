@@ -230,9 +230,9 @@ export function Navbar({
               <>
                 <Badge
                   variant={isDesigner ? "default" : "secondary"}
-                  className="hidden sm:inline-flex"
+                  className="hidden font-mono text-[10px] font-semibold uppercase tracking-wider sm:inline-flex"
                 >
-                  {isDesigner ? "Designer" : "User"}
+                  {isDesigner ? "DESIGNER" : "USER"}
                 </Badge>
 
                 <Link

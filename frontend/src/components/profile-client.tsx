@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation";
 import {
   Camera,
   Check,
+  Compass,
   Heart,
   Loader2,
   Moon,
   Sun,
   ThumbsUp,
   Trash2,
+  User,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { compressImage } from "@/lib/image-utils";
@@ -56,6 +58,7 @@ export function ProfileClient({
   const [profileError, setProfileError] = useState<string | null>(null);
 
   const [theme, setTheme] = useState<ThemeMode>("light");
+  const [switchingRole, setSwitchingRole] = useState(false);
   const [posts, setPosts] = useState<ReviewPost[]>(initialPosts);
   const [solutions, setSolutions] = useState<DesignSolution[]>(initialSolutions);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -80,6 +83,35 @@ export function ProfileClient({
   function handleSelectTheme(mode: ThemeMode) {
     setTheme(mode);
     applyTheme(mode);
+  }
+
+  async function handleSwitchRole(nextRole: "user" | "designer") {
+    if (nextRole === profile.role || switchingRole) return;
+    setSwitchingRole(true);
+    setProfileError(null);
+
+    try {
+      const { error } = await supabase
+        .from("profiles")
+        .update({ role: nextRole })
+        .eq("id", profile.id);
+
+      if (error) throw new Error(error.message);
+
+      setProfile((prev) => ({ ...prev, role: nextRole }));
+      showToast(
+        nextRole === "designer"
+          ? "Switched to Product Designer mode"
+          : "Switched to User mode"
+      );
+      router.refresh();
+    } catch (err) {
+      setProfileError(
+        err instanceof Error ? err.message : "Could not switch account mode."
+      );
+    } finally {
+      setSwitchingRole(false);
+    }
   }
 
   async function handleAvatarUpload(e: React.ChangeEvent<HTMLInputElement>) {
@@ -297,11 +329,45 @@ export function ProfileClient({
                   <Input value={email} disabled className="opacity-70" />
                 </div>
 
-                <div className="flex items-center justify-between rounded-md border border-[#DCD8D0] bg-[#F5F3EE] px-3 py-2 text-xs">
-                  <span className="text-[#7C7870]">Account Role</span>
-                  <Badge variant={isDesigner ? "default" : "secondary"}>
-                    {isDesigner ? "Product Designer" : "User"}
-                  </Badge>
+                <div className="space-y-2 rounded-md border border-[#DCD8D0] bg-[#F5F3EE] p-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-medium uppercase tracking-wider text-[#7C7870]">
+                      Account Mode
+                    </span>
+                    {switchingRole && (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-[#2563EB]" />
+                    )}
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      disabled={switchingRole}
+                      onClick={() => handleSwitchRole("user")}
+                      className={cn(
+                        "flex items-center justify-center gap-1.5 rounded-md border px-2.5 py-2 text-xs font-medium transition-colors duration-150 disabled:opacity-60",
+                        !isDesigner
+                          ? "border-[#141413] bg-[#141413] text-[#FDFCFA]"
+                          : "border-[#DCD8D0] bg-[#FDFCFA] text-[#4A4843] hover:border-[#141413]"
+                      )}
+                    >
+                      <User className="h-3.5 w-3.5 shrink-0" />
+                      <span>User</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={switchingRole}
+                      onClick={() => handleSwitchRole("designer")}
+                      className={cn(
+                        "flex items-center justify-center gap-1.5 rounded-md border px-2.5 py-2 text-xs font-medium transition-colors duration-150 disabled:opacity-60",
+                        isDesigner
+                          ? "border-[#2563EB] bg-[#2563EB] text-white"
+                          : "border-[#DCD8D0] bg-[#FDFCFA] text-[#4A4843] hover:border-[#2563EB]"
+                      )}
+                    >
+                      <Compass className="h-3.5 w-3.5 shrink-0" />
+                      <span>Designer</span>
+                    </button>
+                  </div>
                 </div>
 
                 {profileError && (

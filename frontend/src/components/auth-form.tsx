@@ -2,7 +2,14 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronRight, Loader2, PenTool, ShieldCheck, User } from "lucide-react";
+import {
+  Check,
+  ChevronRight,
+  Compass,
+  Loader2,
+  ShieldCheck,
+  User,
+} from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type { UserRole } from "@/lib/types";
 import { Button } from "@/components/ui/button";
@@ -11,11 +18,16 @@ import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
 export type AuthMode = "login" | "signup";
+type SelectedRole = "user" | "product_designer";
 
 interface AuthCardProps {
   initialMode?: AuthMode;
   subtitle?: string;
   onSuccess?: () => void;
+}
+
+function toDbRole(selected: SelectedRole): UserRole {
+  return selected === "product_designer" ? "designer" : "user";
 }
 
 function GitHubMark() {
@@ -62,11 +74,11 @@ export function AuthCard({
   const supabase = createClient();
 
   const [mode, setMode] = useState<AuthMode>(initialMode);
+  const [selectedRole, setSelectedRole] = useState<SelectedRole>("user");
   const [step, setStep] = useState<"email" | "password">("email");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<UserRole>("user");
   const [loading, setLoading] = useState(false);
   const [oauthLoading, setOauthLoading] = useState<"github" | "google" | null>(
     null
@@ -83,7 +95,7 @@ export function AuthCard({
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
         provider,
         options: {
-          redirectTo: `${window.location.origin}/auth/callback`,
+          redirectTo: `${window.location.origin}/auth/callback?role=${selectedRole}`,
         },
       });
       if (oauthError) {
@@ -92,7 +104,9 @@ export function AuthCard({
       }
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : `Could not start ${provider} sign in.`
+        err instanceof Error
+          ? err.message
+          : `Could not start ${provider} sign in.`
       );
       setOauthLoading(null);
     }
@@ -119,6 +133,7 @@ export function AuthCard({
     setError(null);
     setNotice(null);
     setLoading(true);
+    const dbRole = toDbRole(selectedRole);
 
     try {
       if (mode === "signup") {
@@ -135,7 +150,7 @@ export function AuthCard({
           options: {
             data: {
               name: trimmedName,
-              role,
+              role: dbRole,
             },
           },
         });
@@ -144,6 +159,14 @@ export function AuthCard({
           setError(signUpError.message);
           setLoading(false);
           return;
+        }
+
+        if (data.user && data.session) {
+          await supabase.from("profiles").upsert({
+            id: data.user.id,
+            name: trimmedName,
+            role: dbRole,
+          });
         }
 
         if (!data.session) {
@@ -160,15 +183,24 @@ export function AuthCard({
         router.push("/feed");
         router.refresh();
       } else {
-        const { error: signInError } = await supabase.auth.signInWithPassword({
-          email: email.trim(),
-          password,
-        });
+        const { data, error: signInError } =
+          await supabase.auth.signInWithPassword({
+            email: email.trim(),
+            password,
+          });
 
         if (signInError) {
           setError(signInError.message);
           setLoading(false);
           return;
+        }
+
+        // If user explicitly picked Product Designer before signing in, reflect it.
+        if (data.user && dbRole === "designer") {
+          await supabase
+            .from("profiles")
+            .update({ role: "designer" })
+            .eq("id", data.user.id);
         }
 
         onSuccess?.();
@@ -191,10 +223,10 @@ export function AuthCard({
 
   return (
     <div className="w-full max-w-[400px] overflow-hidden rounded-2xl border border-[#DCD8D0] bg-[#FDFCFA] shadow-[0_12px_36px_rgba(20,20,19,0.12)]">
-      <div className="px-7 pb-6 pt-8">
+      <div className="px-7 pb-6 pt-7">
         {/* Header */}
-        <div className="mb-6 flex flex-col items-center text-center">
-          <div className="mb-4 h-11 w-11 overflow-hidden rounded-lg border border-[#DCD8D0] bg-white">
+        <div className="mb-5 flex flex-col items-center text-center">
+          <div className="mb-3.5 h-11 w-11 overflow-hidden rounded-lg border border-[#DCD8D0] bg-white">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/logo.png"
@@ -202,7 +234,7 @@ export function AuthCard({
               className="h-full w-full scale-[2.9] object-cover object-[50%_36%]"
             />
           </div>
-          <h1 className="text-lg font-semibold tracking-tight text-[#141413]">
+          <h1 className="font-display text-lg font-semibold tracking-tight text-[#141413]">
             {mode === "login"
               ? "Sign in to DesignPulse"
               : "Create your account"}
@@ -211,6 +243,89 @@ export function AuthCard({
             {subtitle ||
               "Sign in to post reviews, vote, and share design fixes"}
           </p>
+        </div>
+
+        {/* Prominent 2-Column Role Selector ABOVE OAuth & Email */}
+        <div className="mb-5 grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            onClick={() => setSelectedRole("user")}
+            className={cn(
+              "relative flex flex-col items-start gap-1.5 rounded-lg border p-3 text-left transition-all duration-150",
+              selectedRole === "user"
+                ? "border-[#141413] bg-[#F5F3EE] ring-1 ring-[#141413]"
+                : "border-[#DCD8D0] bg-[#FDFCFA] hover:border-[#141413]/40"
+            )}
+          >
+            <div className="flex w-full items-center justify-between">
+              <User
+                className={cn(
+                  "h-4 w-4",
+                  selectedRole === "user"
+                    ? "text-[#141413]"
+                    : "text-[#7C7870]"
+                )}
+              />
+              <span
+                className={cn(
+                  "flex h-4 w-4 items-center justify-center rounded-full border transition-colors",
+                  selectedRole === "user"
+                    ? "border-[#141413] bg-[#141413] text-[#FDFCFA]"
+                    : "border-[#DCD8D0] bg-transparent"
+                )}
+              >
+                {selectedRole === "user" && <Check className="h-2.5 w-2.5" />}
+              </span>
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-[#141413]">User</p>
+              <p className="text-[11px] leading-tight text-[#7C7870]">
+                Report issues &amp; vote
+              </p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSelectedRole("product_designer")}
+            className={cn(
+              "relative flex flex-col items-start gap-1.5 rounded-lg border p-3 text-left transition-all duration-150",
+              selectedRole === "product_designer"
+                ? "border-[#2563EB] bg-[#EFF6FF] ring-1 ring-[#2563EB]"
+                : "border-[#DCD8D0] bg-[#FDFCFA] hover:border-[#2563EB]/40"
+            )}
+          >
+            <div className="flex w-full items-center justify-between">
+              <Compass
+                className={cn(
+                  "h-4 w-4",
+                  selectedRole === "product_designer"
+                    ? "text-[#2563EB]"
+                    : "text-[#7C7870]"
+                )}
+              />
+              <span
+                className={cn(
+                  "flex h-4 w-4 items-center justify-center rounded-full border transition-colors",
+                  selectedRole === "product_designer"
+                    ? "border-[#2563EB] bg-[#2563EB] text-white"
+                    : "border-[#DCD8D0] bg-transparent"
+                )}
+              >
+                {selectedRole === "product_designer" && (
+                  <Check className="h-2.5 w-2.5" />
+                )}
+              </span>
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-[#141413]">
+                Product Designer
+              </p>
+              <p className="text-[11px] leading-tight text-[#7C7870]">
+                Upload fixes &amp; AI Studio
+              </p>
+            </div>
+          </button>
         </div>
 
         {/* 2-Column OAuth Row */}
@@ -293,61 +408,24 @@ export function AuthCard({
           {step === "password" && (
             <div className="space-y-4">
               {mode === "signup" && (
-                <>
-                  <div className="space-y-1.5">
-                    <Label
-                      htmlFor="auth-name"
-                      className="text-xs font-medium text-[#141413]"
-                    >
-                      Full name
-                    </Label>
-                    <Input
-                      id="auth-name"
-                      type="text"
-                      placeholder="Alex Morgan"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      autoComplete="name"
-                      required
-                      className="h-9"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-medium text-[#141413]">
-                      Role
-                    </Label>
-                    <div className="grid grid-cols-2 gap-2.5">
-                      <button
-                        type="button"
-                        onClick={() => setRole("user")}
-                        className={cn(
-                          "flex items-center gap-2 rounded-md border px-3 py-2 text-left text-xs font-medium transition-colors duration-150",
-                          role === "user"
-                            ? "border-[#141413] bg-[#F5F3EE] text-[#141413]"
-                            : "border-[#DCD8D0] bg-[#FDFCFA] text-[#4A4843] hover:border-[#141413]/50"
-                        )}
-                      >
-                        <User className="h-3.5 w-3.5 shrink-0" />
-                        <span>User</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setRole("designer")}
-                        className={cn(
-                          "flex items-center gap-2 rounded-md border px-3 py-2 text-left text-xs font-medium transition-colors duration-150",
-                          role === "designer"
-                            ? "border-[#2563EB] bg-[#EFF6FF] text-[#2563EB]"
-                            : "border-[#DCD8D0] bg-[#FDFCFA] text-[#4A4843] hover:border-[#141413]/50"
-                        )}
-                      >
-                        <PenTool className="h-3.5 w-3.5 shrink-0" />
-                        <span>Product Designer</span>
-                      </button>
-                    </div>
-                  </div>
-                </>
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="auth-name"
+                    className="text-xs font-medium text-[#141413]"
+                  >
+                    Full name
+                  </Label>
+                  <Input
+                    id="auth-name"
+                    type="text"
+                    placeholder="Alex Morgan"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    autoComplete="name"
+                    required
+                    className="h-9"
+                  />
+                </div>
               )}
 
               <div className="space-y-1.5">
@@ -445,7 +523,8 @@ export function AuthCard({
       <div className="flex items-center justify-center gap-1.5 border-t border-[#DCD8D0] bg-[#F5F3EE]/60 px-7 py-2.5 text-[11px] text-[#7C7870]">
         <ShieldCheck className="h-3.5 w-3.5 text-[#0D9488]" />
         <span>
-          Secured by <strong className="font-medium text-[#4A4843]">Supabase</strong>
+          Secured by{" "}
+          <strong className="font-medium text-[#4A4843]">Supabase</strong>
         </span>
       </div>
     </div>
