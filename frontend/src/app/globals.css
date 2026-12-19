@@ -1,0 +1,135 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    background-color: #F5F3EE;
+    color: #4A4843;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    color: #141413;
+    letter-spacing: -0.02em;
+  }
+
+  * {
+    border-color: #DCD8D0;
+  }
+
+  /* Dark Carbon theme overrides applied when <html data-theme="dark"> */
+  html[data-theme="dark"],
+  html[data-theme="dark"] body {
+    background-color: #0F0F0E;
+    color: #D4D1C9;
+  }
+
+  html[data-theme="dark"] h1,
+  html[data-theme="dark"] h2,
+  html[data-theme="dark"] h3,
+  html[data-theme="dark"] h4 {
+    color: #F5F3EE;
+  }
+
+  html[data-theme="dark"] .bg-\[\#F5F3EE\],
+  html[data-theme="dark"] .bg-\[\#F5F3EE\]\/60 {
+    background-color: #1F1F1D;
+  }
+
+  html[data-theme="dark"] .bg-\[\#FDFCFA\],
+  html[data-theme="dark"] .bg-\[\#FDFCFA\]\/95 {
+    background-color: #181816;
+  }
+
+  html[data-theme="dark"] .bg-\[\#EAE6DF\] {
+    background-color: #2A2A27;
+  }
+
+  html[data-theme="dark"] .border-\[\#DCD8D0\] {
+    border-color: #2F2F2B;
+  }
+
+  html[data-theme="dark"] .divide-\[\#DCD8D0\] > :not([hidden]) ~ :not([hidden]) {
+    border-color: #2F2F2B;
+  }
+
+  html[data-theme="dark"] .text-\[\#141413\] {
+    color: #F5F3EE;
+  }
+
+  html[data-theme="dark"] .text-\[\#4A4843\] {
+    color: #CFCBC2;
+  }
+
+  html[data-theme="dark"] .text-\[\#7C7870\] {
+    color: #9C978E;
+  }
+
+  html[data-theme="dark"] input,
+  html[data-theme="dark"] textarea,
+  html[data-theme="dark"] select {
+    color: #F5F3EE;
+  }
+
+  html[data-theme="dark"] input::placeholder,
+  html[data-theme="dark"] textarea::placeholder {
+    color: #8A867E;
+  }
+
+  /* Keep primary carbon action buttons high-contrast in dark mode */
+  html[data-theme="dark"] button.bg-\[\#141413\] {
+    background-color: #F5F3EE;
+    color: #141413;
+  }
+
+  html[data-theme="dark"] button.bg-\[\#141413\] span {
+    color: #141413;
+  }
+
+  /* Keep footer and dark verdict/report headers permanently dark */
+  html[data-theme="dark"] footer.bg-\[\#141413\],
+  html[data-theme="dark"] div.bg-\[\#141413\].text-\[\#FDFCFA\] {
+    background-color: #090908 !important;
+    border-color: #2A2A27 !important;
+    color: #FDFCFA !important;
+  }
+
+  /* Crisp soft tint badges in dark mode */
+  html[data-theme="dark"] .bg-\[\#EFF6FF\] {
+    background-color: rgba(37, 99, 235, 0.16);
+  }
+
+  html[data-theme="dark"] .border-\[\#BFDBFE\] {
+    border-color: rgba(96, 165, 250, 0.35);
+  }
+
+  html[data-theme="dark"] .bg-\[\#FFF1F2\] {
+    background-color: rgba(255, 90, 95, 0.14);
+  }
+
+  html[data-theme="dark"] .border-\[\#FECDD3\] {
+    border-color: rgba(255, 90, 95, 0.35);
+  }
+
+  html[data-theme="dark"] .bg-\[\#F0FDFA\] {
+    background-color: rgba(13, 148, 136, 0.15);
+  }
+
+  html[data-theme="dark"] .border-\[\#99F6E4\] {
+    border-color: rgba(45, 212, 191, 0.32);
+  }
+
+  html[data-theme="dark"] .bg-\[\#FFFBEB\] {
+    background-color: rgba(217, 119, 6, 0.15);
+  }
+
+  html[data-theme="dark"] .border-\[\#FDE68A\] {
+    border-color: rgba(251, 191, 36, 0.32);
+  }
+}

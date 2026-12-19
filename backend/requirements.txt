@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+pydantic
+python-dotenv
+supabase
+langgraph
+langchain-core
+langchain-groq
+tavily-python
+sse-starlette

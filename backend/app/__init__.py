@@ -1,0 +1,1 @@
+"""DesignPulse FastAPI backend package."""
