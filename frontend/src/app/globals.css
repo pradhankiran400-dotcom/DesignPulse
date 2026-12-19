@@ -38,8 +38,14 @@
   }
 
   html[data-theme="dark"] .bg-\[\#F5F3EE\],
-  html[data-theme="dark"] .bg-\[\#F5F3EE\]\/60 {
+  html[data-theme="dark"] .bg-\[\#F5F3EE\]\/60,
+  html[data-theme="dark"] .bg-\[\#F5F3EE\]\/65,
+  html[data-theme="dark"] .bg-\[\#F5F3EE\]\/70 {
     background-color: #1F1F1D;
+  }
+
+  html[data-theme="dark"] .text-\[\#141413\]\/90 {
+    color: rgba(245, 243, 238, 0.9);
   }
 
   html[data-theme="dark"] .bg-\[\#FDFCFA\],
