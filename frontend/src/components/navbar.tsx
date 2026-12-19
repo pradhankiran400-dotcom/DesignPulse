@@ -123,10 +123,10 @@ export function Navbar({
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-[#DCD8D0] bg-[#FDFCFA]/95 backdrop-blur">
+      <header className="sticky top-0 z-40 border-b border-[#DCD8D0] bg-[#FDFCFA]/80 backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:gap-6 sm:px-6">
-          {/* Left: Mobile slidebar trigger + Brand mark + inline desktop nav */}
-          <div className="flex h-full shrink-0 items-center gap-3 md:gap-7">
+          {/* Left: Mobile slidebar trigger + Brand mark + tactile pill desktop nav */}
+          <div className="flex shrink-0 items-center gap-3 md:gap-6">
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
@@ -148,41 +148,45 @@ export function Navbar({
                   className="h-full w-full scale-[2.9] object-cover object-[50%_36%]"
                 />
               </div>
-              <span className="whitespace-nowrap text-[15px] font-semibold leading-none tracking-tight text-[#141413]">
+              <span className="whitespace-nowrap font-display text-[15px] font-semibold leading-none tracking-tight text-[#141413]">
                 Design<span className="text-[#FF5A5F]">Pulse</span>
               </span>
             </Link>
 
-            <nav className="hidden h-full items-center gap-5 md:flex">
+            <nav className="hidden items-center gap-1 rounded-lg border border-[#DCD8D0] bg-[#F5F3EE]/70 p-1 md:flex">
               {navItems.map((item) => {
                 const active = !isStudio && !isProfile && activeView === item.id;
+                const isLive = item.id === "live";
                 return (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => handleNavClick(item.id)}
                     className={cn(
-                      "relative flex h-full items-center gap-1.5 whitespace-nowrap text-[13px] font-medium transition-colors duration-150",
+                      "inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1.5 text-[12px] font-medium transition-all duration-200",
                       active
-                        ? "text-[#141413]"
-                        : "text-[#7C7870] hover:text-[#141413]"
+                        ? "bg-[#141413] text-[#FDFCFA] shadow-sm"
+                        : "text-[#4A4843] hover:bg-[#FDFCFA] hover:text-[#141413]"
                     )}
                   >
+                    {isLive && (
+                      <span className="relative flex h-1.5 w-1.5 shrink-0">
+                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#FF5A5F] opacity-75" />
+                        <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#FF5A5F]" />
+                      </span>
+                    )}
                     <span>{item.label}</span>
                     {typeof item.count === "number" && (
                       <span
                         className={cn(
-                          "rounded-sm px-1.5 py-0.5 text-[10px] font-semibold leading-none tabular-nums",
+                          "rounded-sm px-1.5 py-0.5 font-mono text-[10px] font-semibold leading-none tabular-nums",
                           active
-                            ? "bg-[#141413] text-[#FDFCFA]"
-                            : "bg-[#EAE6DF] text-[#4A4843]"
+                            ? "bg-white/20 text-[#FDFCFA]"
+                            : "bg-[#EAE6DF] text-[#141413]"
                         )}
                       >
                         {item.count}
                       </span>
-                    )}
-                    {active && (
-                      <span className="absolute inset-x-0 bottom-0 h-[2px] bg-[#141413]" />
                     )}
                   </button>
                 );
@@ -192,16 +196,13 @@ export function Navbar({
                 <Link
                   href="/studio"
                   className={cn(
-                    "relative flex h-full items-center whitespace-nowrap text-[13px] font-medium transition-colors duration-150",
+                    "inline-flex items-center whitespace-nowrap rounded-md px-2.5 py-1.5 text-[12px] font-medium transition-all duration-200",
                     isStudio
-                      ? "text-[#141413]"
-                      : "text-[#2563EB] hover:text-[#1D4ED8]"
+                      ? "bg-[#2563EB] text-white shadow-sm"
+                      : "text-[#2563EB] hover:bg-[#EFF6FF]"
                   )}
                 >
                   Designer Studio
-                  {isStudio && (
-                    <span className="absolute inset-x-0 bottom-0 h-[2px] bg-[#141413]" />
-                  )}
                 </Link>
               )}
             </nav>

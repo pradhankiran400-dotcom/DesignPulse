@@ -83,6 +83,7 @@ export function ReviewPostCard({
   const authorName = post.profiles?.name || "Member";
   const productName = post.products?.name || "Unknown product";
   const isOwner = Boolean(currentUserId && post.user_id === currentUserId);
+  const serialId = `DP-${post.id.replace(/-/g, "").slice(0, 3).toUpperCase()}`;
 
   async function handleReact() {
     if (reacting) return;
@@ -146,7 +147,7 @@ export function ReviewPostCard({
   return (
     <article
       id={`post-${post.id}`}
-      className="scroll-mt-20 overflow-hidden rounded-lg border border-[#DCD8D0] bg-[#FDFCFA]"
+      className="spec-card scroll-mt-20 overflow-hidden rounded-lg border border-[#DCD8D0] bg-[#FDFCFA] hover:-translate-y-0.5"
     >
       {/* Card header */}
       <div className="flex items-center justify-between gap-4 border-b border-[#DCD8D0] px-5 py-3.5">
@@ -157,8 +158,11 @@ export function ReviewPostCard({
             className="h-9 w-9 text-xs"
           />
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h3 className="truncate text-base font-semibold tracking-tight text-[#141413]">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-sm border border-[#DCD8D0] bg-[#F5F3EE] px-1.5 py-0.5 font-mono text-[10px] font-medium tabular-nums text-[#7C7870]">
+                #{serialId}
+              </span>
+              <h3 className="truncate font-display text-base font-semibold tracking-tight text-[#141413]">
                 {productName}
               </h3>
               {post.quick_tag && <Badge variant="default">{post.quick_tag}</Badge>}
@@ -345,7 +349,7 @@ export function ReviewPostCard({
 
       {/* Recessed collapsible AI Design Verdict comment-thread drawer */}
       {recommendation && isVerdictOpen && (
-        <div className="border-t border-[#DCD8D0]/80 px-5 pb-4 pt-3">
+        <div className="animate-drawer-reveal border-t border-[#DCD8D0]/80 px-5 pb-4 pt-3">
           <div className="rounded-lg border border-[#DCD8D0] border-l-2 border-l-[#2563EB] bg-[#F5F3EE]/65 p-3.5">
             {/* Compact header row */}
             <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">

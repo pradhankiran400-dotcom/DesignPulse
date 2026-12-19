@@ -163,6 +163,44 @@ export function FeedClient({
     return map;
   }, [solutions]);
 
+  const parentImageByProductId = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const post of posts) {
+      if (post.photo_url && !map.has(post.product_id)) {
+        map.set(post.product_id, post.photo_url);
+      }
+    }
+    return map;
+  }, [posts]);
+
+  const frictionBreakdown = useMemo(() => {
+    const trackedTags = [
+      "Grip",
+      "Material",
+      "Durability",
+      "Size",
+      "Leakage",
+    ] as const;
+    const counts = new Map<string, number>();
+    for (const tag of trackedTags) counts.set(tag, 0);
+    for (const post of posts) {
+      if (post.quick_tag && counts.has(post.quick_tag)) {
+        counts.set(post.quick_tag, (counts.get(post.quick_tag) ?? 0) + 1);
+      }
+    }
+    const maxCount = Math.max(1, ...Array.from(counts.values()));
+    return trackedTags
+      .map((tag) => {
+        const count = counts.get(tag) ?? 0;
+        return {
+          tag,
+          count,
+          pct: Math.round((count / maxCount) * 100),
+        };
+      })
+      .sort((a, b) => b.count - a.count);
+  }, [posts]);
+
   const stats = useMemo(() => {
     const sameFeel = posts.reduce(
       (sum, post) => sum + (post.same_feel_count ?? 0),
@@ -751,8 +789,79 @@ export function FeedClient({
       />
 
       <main className="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 gap-8 px-6 py-8 lg:grid-cols-12">
-        {/* Left Column: Reviews OR Designer Solutions (8 cols) */}
+        {/* Left Column: Masthead + Reviews OR Designer Solutions (8 cols) */}
         <section className="space-y-6 lg:col-span-8">
+          {/* Compact Industrial Intelligence Masthead */}
+          <div className="relative overflow-hidden rounded-xl border border-[#262624] bg-[#141413] px-6 py-5 text-[#FDFCFA]">
+            {/* Subtle drafting grid lines */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 opacity-[0.14]"
+              style={{
+                backgroundImage:
+                  "linear-gradient(to right, rgba(255,255,255,0.22) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.22) 1px, transparent 1px)",
+                backgroundSize: "28px 28px",
+              }}
+            />
+
+            {/* Animated SVG pulse waveform line */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 400 44"
+              className="pointer-events-none absolute right-0 top-1/2 hidden h-12 w-72 -translate-y-1/2 opacity-80 sm:block"
+              fill="none"
+            >
+              <path
+                d="M0 22 H110 L126 10 L142 36 L160 4 L178 30 L194 22 H240 L256 14 L272 28 L286 22 H400"
+                stroke="#FF5A5F"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="animate-pulse-trace"
+              />
+            </svg>
+
+            <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="max-w-lg space-y-1.5">
+                <p className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[#9C978E]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#FF5A5F]" />
+                  DP-SYS // Live Field Telemetry
+                </p>
+                <h1 className="font-display text-xl font-semibold tracking-tight text-[#FDFCFA] sm:text-2xl">
+                  Hardware Friction{" "}
+                  <span className="text-[#FF5A5F]">→</span> Verified Engineering
+                </h1>
+              </div>
+
+              <div className="grid shrink-0 grid-cols-3 divide-x divide-white/10 rounded-lg border border-white/10 bg-black/35 backdrop-blur-sm">
+                <div className="px-3.5 py-2 text-center">
+                  <p className="font-mono text-base font-semibold tabular-nums text-[#FDFCFA]">
+                    {String(stats.totalReviews).padStart(2, "0")}
+                  </p>
+                  <p className="font-mono text-[9px] uppercase tracking-wider text-[#9C978E]">
+                    Reports
+                  </p>
+                </div>
+                <div className="px-3.5 py-2 text-center">
+                  <p className="font-mono text-base font-semibold tabular-nums text-[#0D9488]">
+                    {String(stats.analyzedProducts).padStart(2, "0")}
+                  </p>
+                  <p className="font-mono text-[9px] uppercase tracking-wider text-[#9C978E]">
+                    AI Verdicts
+                  </p>
+                </div>
+                <div className="px-3.5 py-2 text-center">
+                  <p className="font-mono text-base font-semibold tabular-nums text-[#60A5FA]">
+                    {String(solutions.length).padStart(2, "0")}
+                  </p>
+                  <p className="font-mono text-[9px] uppercase tracking-wider text-[#9C978E]">
+                    Design Fixes
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
           {activeView === "solutions" ? (
             <>
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#DCD8D0] bg-[#FDFCFA] px-5 py-4">
@@ -816,6 +925,9 @@ export function FeedClient({
                       hasVoted={votedSolutionIds.has(solution.id)}
                       onToggleVote={handleToggleSolutionVote}
                       onDelete={handleDeleteSolution}
+                      beforeImageUrl={
+                        parentImageByProductId.get(solution.product_id) ?? null
+                      }
                     />
                   ))}
                   {filteredSolutions.length > paginatedSolutions.length && (
@@ -1071,38 +1183,86 @@ export function FeedClient({
           )}
 
           {/* Community Pulse Telemetry Card */}
-          <div className="rounded-lg border border-[#DCD8D0] bg-[#FDFCFA] p-5">
+          <div className="spec-card rounded-lg border border-[#DCD8D0] bg-[#FDFCFA] p-5">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-[11px] font-semibold uppercase tracking-widest text-[#7C7870]">
+              <h3 className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[#7C7870]">
                 Community Pulse
               </h3>
-              <span className="h-2 w-2 rounded-full bg-[#FF5A5F]" />
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#FF5A5F] opacity-60" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-[#FF5A5F]" />
+              </span>
             </div>
             <div className="grid grid-cols-3 divide-x divide-[#DCD8D0] rounded-md border border-[#DCD8D0] bg-[#F5F3EE]">
               <div className="p-3 text-center">
-                <p className="text-lg font-semibold tabular-nums tracking-tight text-[#141413]">
+                <p className="font-mono text-lg font-semibold tabular-nums tracking-tight text-[#141413]">
                   {stats.totalReviews}
                 </p>
-                <p className="mt-0.5 text-[10px] uppercase tracking-wider text-[#7C7870]">
+                <p className="mt-0.5 font-mono text-[9px] uppercase tracking-wider text-[#7C7870]">
                   Reviews
                 </p>
               </div>
               <div className="p-3 text-center">
-                <p className="text-lg font-semibold tabular-nums tracking-tight text-[#FF5A5F]">
+                <p className="font-mono text-lg font-semibold tabular-nums tracking-tight text-[#FF5A5F]">
                   {stats.sameFeelVotes}
                 </p>
-                <p className="mt-0.5 text-[10px] uppercase tracking-wider text-[#7C7870]">
+                <p className="mt-0.5 font-mono text-[9px] uppercase tracking-wider text-[#7C7870]">
                   Same-Feel
                 </p>
               </div>
               <div className="p-3 text-center">
-                <p className="text-lg font-semibold tabular-nums tracking-tight text-[#2563EB]">
+                <p className="font-mono text-lg font-semibold tabular-nums tracking-tight text-[#2563EB]">
                   {solutions.length}
                 </p>
-                <p className="mt-0.5 text-[10px] uppercase tracking-wider text-[#7C7870]">
+                <p className="mt-0.5 font-mono text-[9px] uppercase tracking-wider text-[#7C7870]">
                   Solutions
                 </p>
               </div>
+            </div>
+          </div>
+
+          {/* Friction Signal Breakdown Bento Card */}
+          <div className="spec-card rounded-lg border border-[#DCD8D0] bg-[#FDFCFA] p-5">
+            <div className="mb-3.5 flex items-center justify-between">
+              <h3 className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[#7C7870]">
+                Friction Signal Breakdown
+              </h3>
+              <span className="font-mono text-[10px] text-[#7C7870]">
+                {posts.length} total
+              </span>
+            </div>
+            <div className="space-y-3">
+              {frictionBreakdown.map((item) => (
+                <button
+                  key={item.tag}
+                  type="button"
+                  onClick={() => {
+                    setActiveView("live");
+                    setActiveTag(activeTag === item.tag ? "All" : item.tag);
+                  }}
+                  className="group block w-full space-y-1 text-left"
+                >
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-medium text-[#141413] transition-colors group-hover:text-[#2563EB]">
+                      {item.tag}
+                    </span>
+                    <span className="font-mono text-[11px] tabular-nums text-[#7C7870]">
+                      {String(item.count).padStart(2, "0")}
+                    </span>
+                  </div>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EAE6DF]">
+                    <div
+                      className={cn(
+                        "h-full rounded-full transition-all duration-500 ease-out",
+                        activeTag === item.tag
+                          ? "bg-[#2563EB]"
+                          : "bg-[#FF5A5F]/85 group-hover:bg-[#FF5A5F]"
+                      )}
+                      style={{ width: `${item.count > 0 ? Math.max(8, item.pct) : 0}%` }}
+                    />
+                  </div>
+                </button>
+              ))}
             </div>
           </div>
         </aside>

@@ -495,28 +495,42 @@ export function StudioClient({
                     </div>
                   )}
 
-                  {/* Horizontal 4-Step LangGraph Pipeline Tracker */}
-                  <div className="rounded-lg border border-[#DCD8D0] bg-[#FDFCFA] p-5">
-                    <div className="mb-3 flex items-center justify-between">
-                      <p className="text-[11px] font-semibold uppercase tracking-widest text-[#7C7870]">
-                        LangGraph Pipeline
+                  {/* Horizontal 4-Step Illuminated CRAG Circuit Trace */}
+                  <div className="spec-card rounded-lg border border-[#DCD8D0] bg-[#FDFCFA] p-5">
+                    <div className="mb-4 flex items-center justify-between">
+                      <p className="inline-flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[#7C7870]">
+                        <span
+                          className={cn(
+                            "h-1.5 w-1.5 rounded-full",
+                            analyzing
+                              ? "animate-ping bg-[#2563EB]"
+                              : "bg-[#0D9488]"
+                          )}
+                        />
+                        CRAG Circuit Trace
                       </p>
                       {lastDurationMs !== null && (
-                        <span className="font-mono text-[11px] tabular-nums text-[#7C7870]">
+                        <span className="rounded-sm border border-[#DCD8D0] bg-[#F5F3EE] px-2 py-0.5 font-mono text-[11px] tabular-nums text-[#7C7870]">
                           {(lastDurationMs / 1000).toFixed(1)}s
                         </span>
                       )}
                     </div>
-                    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                    <div className="relative grid grid-cols-2 gap-3 sm:grid-cols-4">
+                      {/* Horizontal circuit rail connecting cards on desktop */}
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-8 top-6 hidden h-[2px] bg-[#DCD8D0] sm:block"
+                      />
+
                       {PIPELINE_STEPS.map((step, idx) => {
                         const state = steps[step.key] ?? { status: "pending" };
                         return (
                           <div
                             key={step.key}
                             className={cn(
-                              "rounded-md border p-3 transition-colors duration-150",
+                              "relative rounded-md border p-3.5 transition-all duration-200",
                               state.status === "running"
-                                ? "border-[#2563EB] bg-[#EFF6FF]"
+                                ? "animate-node-glow border-[#2563EB] bg-[#EFF6FF]"
                                 : state.status === "done"
                                 ? "border-[#99F6E4] bg-[#F0FDFA]"
                                 : state.status === "error"
@@ -524,8 +538,17 @@ export function StudioClient({
                                 : "border-[#DCD8D0] bg-[#F5F3EE]"
                             )}
                           >
-                            <div className="mb-1.5 flex items-center justify-between">
-                              <span className="font-mono text-[10px] text-[#7C7870]">
+                            <div className="mb-2 flex items-center justify-between">
+                              <span
+                                className={cn(
+                                  "rounded-sm px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums",
+                                  state.status === "running"
+                                    ? "bg-[#2563EB] text-white"
+                                    : state.status === "done"
+                                    ? "bg-[#0D9488] text-white"
+                                    : "bg-[#EAE6DF] text-[#7C7870]"
+                                )}
+                              >
                                 0{idx + 1}
                               </span>
                               {state.status === "running" && (
@@ -541,16 +564,16 @@ export function StudioClient({
                                 <Circle className="h-3.5 w-3.5 text-[#DCD8D0]" />
                               )}
                             </div>
-                            <p className="text-xs font-semibold text-[#141413]">
+                            <p className="font-display text-xs font-semibold text-[#141413]">
                               {step.label}
                             </p>
-                            <p className="mt-0.5 truncate text-[11px] tabular-nums text-[#7C7870]">
+                            <p className="mt-0.5 truncate font-mono text-[10px] tabular-nums text-[#7C7870]">
                               {state.detail ||
                                 (typeof state.duration_ms === "number"
                                   ? `${(state.duration_ms / 1000).toFixed(2)}s`
                                   : state.status === "running"
-                                  ? "Running..."
-                                  : "Idle")}
+                                  ? "EXECUTING..."
+                                  : "STANDBY")}
                             </p>
                           </div>
                         );

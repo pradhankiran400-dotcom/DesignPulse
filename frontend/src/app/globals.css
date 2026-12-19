@@ -6,6 +6,8 @@
   html,
   body {
     background-color: #F5F3EE;
+    background-image: radial-gradient(rgba(20, 20, 19, 0.11) 1px, transparent 1px);
+    background-size: 24px 24px;
     color: #4A4843;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -16,18 +18,56 @@
   h3,
   h4 {
     color: #141413;
-    letter-spacing: -0.02em;
+    font-family: var(--font-space-grotesk), var(--font-inter), system-ui, sans-serif;
+    letter-spacing: -0.025em;
   }
 
   * {
     border-color: #DCD8D0;
   }
 
+  /* Custom sleek scrollbars */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: rgba(20, 20, 19, 0.18);
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(20, 20, 19, 0.34);
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+
   /* Dark Carbon theme overrides applied when <html data-theme="dark"> */
   html[data-theme="dark"],
   html[data-theme="dark"] body {
-    background-color: #0F0F0E;
+    background-color: #0B0B0A;
+    background-image: radial-gradient(rgba(245, 243, 238, 0.08) 1px, transparent 1px);
+    background-size: 24px 24px;
     color: #D4D1C9;
+  }
+
+  html[data-theme="dark"] ::-webkit-scrollbar-thumb {
+    background: rgba(245, 243, 238, 0.18);
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+
+  html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+    background: rgba(245, 243, 238, 0.34);
+    border: 2px solid transparent;
+    background-clip: content-box;
   }
 
   html[data-theme="dark"] h1,
@@ -41,32 +81,33 @@
   html[data-theme="dark"] .bg-\[\#F5F3EE\]\/60,
   html[data-theme="dark"] .bg-\[\#F5F3EE\]\/65,
   html[data-theme="dark"] .bg-\[\#F5F3EE\]\/70 {
-    background-color: #1F1F1D;
-  }
-
-  html[data-theme="dark"] .text-\[\#141413\]\/90 {
-    color: rgba(245, 243, 238, 0.9);
+    background-color: #1A1A18;
   }
 
   html[data-theme="dark"] .bg-\[\#FDFCFA\],
+  html[data-theme="dark"] .bg-\[\#FDFCFA\]\/80,
   html[data-theme="dark"] .bg-\[\#FDFCFA\]\/95 {
-    background-color: #181816;
+    background-color: rgba(18, 18, 17, 0.88);
   }
 
   html[data-theme="dark"] .bg-\[\#EAE6DF\] {
-    background-color: #2A2A27;
+    background-color: #262624;
   }
 
   html[data-theme="dark"] .border-\[\#DCD8D0\] {
-    border-color: #2F2F2B;
+    border-color: #262624;
   }
 
   html[data-theme="dark"] .divide-\[\#DCD8D0\] > :not([hidden]) ~ :not([hidden]) {
-    border-color: #2F2F2B;
+    border-color: #262624;
   }
 
   html[data-theme="dark"] .text-\[\#141413\] {
     color: #F5F3EE;
+  }
+
+  html[data-theme="dark"] .text-\[\#141413\]\/90 {
+    color: rgba(245, 243, 238, 0.9);
   }
 
   html[data-theme="dark"] .text-\[\#4A4843\] {
@@ -98,11 +139,11 @@
     color: #141413;
   }
 
-  /* Keep footer and dark verdict/report headers permanently dark */
+  /* Keep footer and dark masthead/report headers permanently dark */
   html[data-theme="dark"] footer.bg-\[\#141413\],
   html[data-theme="dark"] div.bg-\[\#141413\].text-\[\#FDFCFA\] {
     background-color: #090908 !important;
-    border-color: #2A2A27 !important;
+    border-color: #262624 !important;
     color: #FDFCFA !important;
   }
 
@@ -138,4 +179,77 @@
   html[data-theme="dark"] .border-\[\#FDE68A\] {
     border-color: rgba(251, 191, 36, 0.32);
   }
+
+  /* Tactile inner specular highlight for spec-sheet cards */
+  .spec-card {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85),
+      0 1px 2px rgba(20, 20, 19, 0.04);
+    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 180ms ease;
+  }
+
+  html[data-theme="dark"] .spec-card {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05),
+      0 1px 3px rgba(0, 0, 0, 0.35);
+  }
+
+  .spec-card:hover {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      0 8px 24px -8px rgba(20, 20, 19, 0.12);
+  }
+
+  html[data-theme="dark"] .spec-card:hover {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      0 10px 28px -10px rgba(0, 0, 0, 0.65);
+  }
+}
+
+/* Smooth keyframes for Industrial Masthead, Drawer, and Circuit Trace */
+@keyframes pulse-trace {
+  0% {
+    stroke-dashoffset: 320;
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.65;
+  }
+}
+
+@keyframes drawer-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes node-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.38);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(37, 99, 235, 0);
+  }
+}
+
+.animate-pulse-trace {
+  stroke-dasharray: 320;
+  animation: pulse-trace 3.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.animate-drawer-reveal {
+  animation: drawer-reveal 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-node-glow {
+  animation: node-glow 1.6s ease-in-out infinite;
 }
